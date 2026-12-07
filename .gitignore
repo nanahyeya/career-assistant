@@ -1,8 +1,28 @@
+# Google OAuth credentials
 credentials.json
 client_secret*.json
 token.json
+
+# User data and configuration
 config.json
 profile.json
+
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Python virtual environments
 .venv/
+.venv311/
+venv/
+
+# Python cache
 __pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# VS Code
+.vscode/
