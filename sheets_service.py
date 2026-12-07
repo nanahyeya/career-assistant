@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
-
+import os
 from google_client import get_sheets
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -23,10 +23,20 @@ def now_kst():
 
 
 def get_spreadsheet_id():
+
+    spreadsheet_id = os.getenv(
+        "GOOGLE_SPREADSHEET_ID"
+    )
+
+    if spreadsheet_id:
+        return spreadsheet_id
+
     config = json.loads(
         CONFIG_PATH.read_text(encoding="utf-8")
     )
+
     return config["spreadsheet_id"]
+
 
 
 def validate_sheet(sheet_name):

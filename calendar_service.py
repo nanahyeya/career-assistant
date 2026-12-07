@@ -1,6 +1,6 @@
 import json
 import hashlib
-
+import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -29,11 +29,20 @@ EVENT_TYPES = {
 
 
 def get_calendar_id():
+
+    calendar_id = os.getenv(
+        "GOOGLE_CALENDAR_ID"
+    )
+
+    if calendar_id:
+        return calendar_id
+
     config = json.loads(
         CONFIG_PATH.read_text(encoding="utf-8")
     )
 
     return config.get("calendar_id", "primary")
+
 
 
 def parse_datetime(value):
