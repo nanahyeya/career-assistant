@@ -1,0 +1,35 @@
+# Git
+.git
+.gitignore
+
+# Virtual environments
+.venv
+.venv311
+venv
+
+# Python cache
+__pycache__
+**/__pycache__
+*.pyc
+
+# OAuth credentials
+credentials.json
+client_secret*.json
+token.json
+
+# Private data
+config.json
+profile.json
+.env
+.env.*
+
+# Development files
+.vscode
+.DS_Store
+test_*.py
+debug_*.py
+init_profile.py
+setup_sheets.py
+google_auth.py
+*.txt
+!requirements.txt
