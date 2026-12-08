@@ -1,10 +1,15 @@
 import os
+import uvicorn
+
 from mcp.server.fastmcp import FastMCP
+
+
+PORT = int(os.environ.get("PORT", "8000"))
 
 mcp = FastMCP(
     "Career Assistant MCP",
     host="0.0.0.0",
-    port=int(os.environ.get("PORT", "8000")),
+    port=PORT,
     streamable_http_path="/mcp",
     stateless_http=True,
     json_response=True
@@ -22,5 +27,23 @@ def health_check() -> dict:
     }
 
 
+mcp_app = mcp.streamable_http_app()
+
+
+async def app(scope, receive, send):
+
+    if scope["type"] == "http":
+        if scope["path"] in ("/", "/mcp/"):
+            scope = dict(scope)
+            scope["path"] = "/mcp"
+            scope["raw_path"] = b"/mcp"
+
+    await mcp_app(scope, receive, send)
+
+
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=PORT
+    )
