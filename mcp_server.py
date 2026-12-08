@@ -1,4 +1,14 @@
 import os
+import json
+import hmac
+import uvicorn
+
+
+from work24_service import (
+    collect_work24_jobs,
+    get_work24_job_detail,
+    get_work24_job_details
+)
 
 from mcp.server.fastmcp import FastMCP
 
@@ -28,16 +38,16 @@ from calendar_service import (
     create_calendar_event
 )
 
+PORT = int(os.environ.get("PORT", "8000"))
 
 mcp = FastMCP(
     "Career Assistant MCP",
     host="0.0.0.0",
-    port=int(os.environ.get("PORT", "8000")),
+    port=PORT,
     streamable_http_path="/mcp",
     stateless_http=True,
     json_response=True
 )
-
 
 @mcp.tool()
 def health_check() -> dict:
@@ -154,6 +164,198 @@ mcp.add_tool(
     )
 )
 
+mcp.add_tool(
+    collect_work24_jobs,
+    description=(
+        "고용24 공채속보에서 현재 지원 가능한 "
+        "채용공고를 수집합니다. "
+        "페이지 반복 조회와 중복 제거 및 "
+        "기업 유형과 접수 기간 필터링을 수행합니다."
+    )
+)
+
+mcp.add_tool(
+    get_work24_job_detail,
+    description=(
+        "고용24 공채속보 공고 ID를 이용해 "
+        "모집 직무, 담당 업무, 지원 자격, "
+        "근무지, 전형 절차 및 자기소개서 문항 등 "
+        "상세 정보를 조회합니다."
+    )
+)
+
+mcp.add_tool(
+    get_work24_job_details,
+    description=(
+        "선별된 고용24 공고 ID 배열을 받아 "
+        "최대 20건의 상세 정보를 일괄 조회합니다. "
+        "중복 ID 제거 및 입력값 검증을 수행하며 "
+        "일부 조회가 실패해도 성공한 결과를 반환합니다."
+    )
+)
+
+mcp_app = mcp.streamable_http_app()
+
+
+async def send_error(send, status, message):
+
+    body = json.dumps({
+        "error": message
+    }).encode("utf-8")
+
+    await send({
+        "type": "http.response.start",
+        "status": status,
+        "headers": [
+            (b"content-type", b"application/json")
+        ]
+    })
+
+    await send({
+        "type": "http.response.body",
+        "body": body
+    })
+
+
+async def app(scope, receive, send):
+
+    if scope["type"] != "http":
+        await mcp_app(scope, receive, send)
+        return
+
+    # v0.1.1에서 검수를 통과한 경로 호환 설정
+    if scope["path"] in ("/", "/mcp/"):
+
+        scope = dict(scope)
+        scope["path"] = "/mcp"
+        scope["raw_path"] = b"/mcp"
+
+    headers = dict(scope.get("headers", []))
+
+    expected_key = os.getenv(
+        "CAREER_MCP_API_KEY", ""
+    ).encode("utf-8")
+
+    provided_key = headers.get(
+        b"x-career-api-key", b""
+    )
+
+    authenticated = bool(
+        expected_key
+        and provided_key
+        and hmac.compare_digest(
+            expected_key,
+            provided_key
+        )
+    )
+
+    # 인증된 요청은 MCP 서버에 전달
+    if authenticated:
+        await mcp_app(scope, receive, send)
+        return
+
+    # 인증되지 않은 요청은 허용된 MCP 메서드만 접근
+    if scope["method"] != "POST":
+
+        await send_error(
+            send, 401, "Unauthorized"
+        )
+        return
+
+    body = b""
+
+    while True:
+
+        message = await receive()
+
+        if message["type"] == "http.disconnect":
+            return
+
+        body += message.get("body", b"")
+
+        if len(body) > 1024 * 1024:
+
+            await send_error(
+                send, 413, "Request too large"
+            )
+            return
+
+        if not message.get("more_body", False):
+            break
+
+    try:
+        request = json.loads(body)
+
+    except (ValueError, UnicodeDecodeError):
+
+        await send_error(
+            send, 400, "Invalid JSON"
+        )
+        return
+
+    # 인증되지 않은 JSON-RPC 일괄 요청 차단
+    if not isinstance(request, dict):
+
+        await send_error(
+            send, 401, "Unauthorized"
+        )
+        return
+
+    method = request.get("method")
+    params = request.get("params") or {}
+
+    allowed = method in (
+        "initialize",
+        "tools/list",
+        "ping",
+        "notifications/initialized"
+    )
+
+    if (
+        method == "tools/call"
+        and isinstance(params, dict)
+        and params.get("name") == "health_check"
+    ):
+        allowed = True
+
+    if not allowed:
+
+        await send_error(
+            send, 401, "Unauthorized"
+        )
+        return
+
+    # 읽어 둔 요청 본문을 MCP 서버에 다시 전달
+    replayed = False
+
+    async def replay_receive():
+
+        nonlocal replayed
+
+        if not replayed:
+
+            replayed = True
+
+            return {
+                "type": "http.request",
+                "body": body,
+                "more_body": False
+            }
+
+        return await receive()
+
+    await mcp_app(
+        scope,
+        replay_receive,
+        send
+    )
+
 
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=PORT
+    )
+
