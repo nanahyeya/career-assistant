@@ -3,6 +3,11 @@ import json
 import hmac
 import uvicorn
 
+from jobalio_service import (
+    search_jobalio_jobs,
+    get_jobalio_job_detail,
+    get_jobalio_job_details
+)
 
 from work24_service import (
     collect_work24_jobs,
@@ -56,25 +61,75 @@ def health_check() -> dict:
     return {
         "status": "success",
         "service": "Career Assistant MCP",
-        "version": "0.2.0"
+        "version": "0.3.0"
     }
 
+# MCP 전용 인터페이스
+
+def get_my_profile() -> dict:
+    """현재 사용자의 저장된 프로필을 조회합니다."""
+
+    return get_user_profile(
+        user_id="default_user"
+    )
+
+
+def save_my_profile(profile: dict) -> dict:
+    """현재 사용자의 전체 프로필을 저장합니다."""
+
+    return save_user_profile(
+        profile=profile,
+        user_id="default_user"
+    )
+
+
+def list_my_applications(
+    application_status: str = ""
+) -> dict:
+    """지원 내역을 조회합니다.
+    상태가 비어 있으면 전체 내역을 반환합니다.
+    """
+
+    return get_applications(
+        status=application_status.strip() or None
+    )
+
+
+def update_my_application(
+    application_id: str,
+    application_status: str = "",
+    next_action: str = None,
+    notes: str = None,
+    applied_at: str = None
+) -> dict:
+    """기존 지원 내역의 상태 및 후속 행동을 수정합니다."""
+
+    return update_application(
+        application_id=application_id,
+        status=application_status.strip() or None,
+        next_action=next_action,
+        notes=notes,
+        applied_at=applied_at
+    )
 
 # 사용자 프로필
 
 mcp.add_tool(
-    get_user_profile,
+    get_my_profile,
     description=(
-        "저장된 사용자 프로필을 조회합니다. "
+        "현재 사용자의 저장된 프로필을 조회합니다. "
         "희망 직무, 학력, 기술 스택, 프로젝트 경험을 "
-        "확인할 때 사용합니다."
+        "확인할 때 사용합니다. "
+        "사용자 ID는 서버에서 관리합니다."
     )
 )
 
 mcp.add_tool(
-    save_user_profile,
+    save_my_profile,
     description=(
-        "사용자가 제공한 프로필을 저장하거나 수정합니다. "
+        "현재 사용자의 전체 프로필을 저장합니다. "
+        "일부 항목을 수정할 때는 기존 프로필을 "
+        "먼저 조회한 후 변경 사항을 반영합니다. "
         "확인되지 않은 정보를 임의로 추가하지 않습니다."
     )
 )
@@ -99,10 +154,11 @@ mcp.add_tool(
 # 지원 현황 관리
 
 mcp.add_tool(
-    get_applications,
+    list_my_applications,
     description=(
         "등록된 지원 내역과 현재 전형 상태를 조회합니다. "
-        "특정 상태로 필터링할 수 있습니다."
+        "application_status가 비어 있으면 전체 내역을 "
+        "반환하며 특정 상태로 필터링할 수 있습니다."
     )
 )
 
@@ -116,10 +172,12 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    update_application,
+    update_my_application,
     description=(
         "기존 지원 내역의 전형 상태와 후속 행동을 수정합니다. "
-        "반드시 사용자 요청 또는 확인된 전형 결과가 있어야 합니다."
+        "application_status가 비어 있으면 기존 상태를 "
+        "유지합니다. 반드시 사용자 요청 또는 "
+        "확인된 전형 결과가 있어야 합니다."
     )
 )
 
@@ -193,6 +251,36 @@ mcp.add_tool(
         "일부 조회가 실패해도 성공한 결과를 반환합니다."
     )
 )
+
+# JOB-ALIO 공공기관 채용공고 검색
+
+mcp.add_tool(
+    search_jobalio_jobs,
+    description=(
+        "JOB-ALIO 공공기관 채용공고를 검색합니다. "
+        "직종, 고용형태, 경력, 학력, 근무지역, "
+        "공고 제목 및 진행 여부를 조건으로 조회합니다."
+    )
+)
+
+mcp.add_tool(
+    get_jobalio_job_detail,
+    description=(
+        "공공기관 채용공고 ID를 이용해 "
+        "지원 자격, 우대사항, 결격 사유, "
+        "전형 절차 및 첨부파일 정보를 조회합니다."
+    )
+)
+
+mcp.add_tool(
+    get_jobalio_job_details,
+    description=(
+        "선별된 공공기관 채용공고 ID 배열을 받아 "
+        "최대 20건의 상세 정보를 일괄 조회합니다. "
+        "중복 제거 및 부분 실패 처리를 수행합니다."
+    )
+)
+
 
 mcp_app = mcp.streamable_http_app()
 
