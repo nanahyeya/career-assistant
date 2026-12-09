@@ -3,6 +3,13 @@ import json
 import hmac
 import uvicorn
 
+from job_batch_service import (
+    search_work24_job_batch,
+    search_jobalio_job_batch,
+    get_work24_detail_chunk,
+    get_jobalio_detail_chunk
+)
+
 from jobalio_service import (
     search_jobalio_jobs,
     get_jobalio_job_detail,
@@ -61,7 +68,7 @@ def health_check() -> dict:
     return {
         "status": "success",
         "service": "Career Assistant MCP",
-        "version": "0.3.0"
+        "version": "0.4.0"
     }
 
 # MCP 전용 인터페이스
@@ -278,6 +285,49 @@ mcp.add_tool(
         "선별된 공공기관 채용공고 ID 배열을 받아 "
         "최대 20건의 상세 정보를 일괄 조회합니다. "
         "중복 제거 및 부분 실패 처리를 수행합니다."
+    )
+)
+
+# 채용공고 경량 및 분할 조회
+
+mcp.add_tool(
+    search_work24_job_batch,
+    description=(
+        "고용24 채용공고의 핵심 정보를 페이지별로 조회합니다. "
+        "1차 공고 평가에 사용합니다. "
+        "has_more가 true이면 next_page와 next_offset을 "
+        "사용해 동일한 검색 조건으로 추가 조회합니다."
+    )
+)
+
+mcp.add_tool(
+    search_jobalio_job_batch,
+    description=(
+        "JOB-ALIO 공공기관 채용공고의 핵심 정보를 "
+        "검색 조건에 따라 페이지별로 조회합니다. "
+        "has_more가 true이면 다음 조회 위치를 사용합니다."
+    )
+)
+
+mcp.add_tool(
+    get_work24_detail_chunk,
+    description=(
+        "고용24 상세 공고의 원문을 분할 조회합니다. "
+        "최초 offset은 0입니다. "
+        "이후 호출에는 next_offset과 이전 revision을 "
+        "expected_revision으로 전달합니다. "
+        "전체 원문을 확보한 뒤 상세 평가합니다."
+    )
+)
+
+mcp.add_tool(
+    get_jobalio_detail_chunk,
+    description=(
+        "JOB-ALIO 상세 공고의 원문을 분할 조회합니다. "
+        "최초 offset은 0입니다. "
+        "이후 호출에는 next_offset과 이전 revision을 "
+        "expected_revision으로 전달합니다. "
+        "전체 원문을 확보한 뒤 상세 평가합니다."
     )
 )
 
