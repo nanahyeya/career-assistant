@@ -61,7 +61,7 @@ def request_json(endpoint, params):
     )
 
     try:
-        with urlopen(url, timeout=30) as response:
+        with urlopen(url, timeout=8) as response:
             data = json.loads(response.read())
 
     except HTTPError as error:
@@ -69,7 +69,11 @@ def request_json(endpoint, params):
             f"JOB-ALIO HTTP 요청 실패: {error.code}"
         ) from None
 
-    except URLError:
+    except URLError as error:
+        if isinstance(error.reason, TimeoutError):
+            raise RuntimeError(
+                "JOB-ALIO API 요청 시간 초과"
+            ) from None
         raise RuntimeError(
             "JOB-ALIO 서버 연결 실패"
         ) from None

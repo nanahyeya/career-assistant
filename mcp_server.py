@@ -3,6 +3,8 @@ import json
 import hmac
 import uvicorn
 
+from stability_support import safe_tool
+
 from job_batch_service import (
     search_work24_job_batch,
     search_jobalio_job_batch,
@@ -68,7 +70,7 @@ def health_check() -> dict:
     return {
         "status": "success",
         "service": "Career Assistant MCP",
-        "version": "0.4.0"
+        "version": "0.5.0"
     }
 
 # MCP 전용 인터페이스
@@ -122,7 +124,7 @@ def update_my_application(
 # 사용자 프로필
 
 mcp.add_tool(
-    get_my_profile,
+    safe_tool(get_my_profile),
     description=(
         "현재 사용자의 저장된 프로필을 조회합니다. "
         "희망 직무, 학력, 기술 스택, 프로젝트 경험을 "
@@ -132,7 +134,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    save_my_profile,
+    safe_tool(save_my_profile),
     description=(
         "현재 사용자의 전체 프로필을 저장합니다. "
         "일부 항목을 수정할 때는 기존 프로필을 "
@@ -145,12 +147,12 @@ mcp.add_tool(
 # 채용공고 관리
 
 mcp.add_tool(
-    get_jobs,
+    safe_tool(get_jobs),
     description="이전에 저장한 채용공고를 조회합니다."
 )
 
 mcp.add_tool(
-    save_job,
+    safe_tool(save_job),
     description=(
         "실제로 조회하고 평가한 채용공고를 저장합니다. "
         "동일한 출처, 공고 ID, 직무의 중복 저장을 방지합니다."
@@ -161,7 +163,7 @@ mcp.add_tool(
 # 지원 현황 관리
 
 mcp.add_tool(
-    list_my_applications,
+    safe_tool(list_my_applications),
     description=(
         "등록된 지원 내역과 현재 전형 상태를 조회합니다. "
         "application_status가 비어 있으면 전체 내역을 "
@@ -170,7 +172,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    add_application,
+    safe_tool(add_application),
     description=(
         "사용자가 지원하기로 선택한 공고를 등록합니다. "
         "최초 등록 상태는 지원 예정(INTERESTED)입니다. "
@@ -179,7 +181,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    update_my_application,
+    safe_tool(update_my_application),
     description=(
         "기존 지원 내역의 전형 상태와 후속 행동을 수정합니다. "
         "application_status가 비어 있으면 기존 상태를 "
@@ -192,7 +194,7 @@ mcp.add_tool(
 # Gmail 이메일 관리
 
 mcp.add_tool(
-    get_recruitment_emails,
+    safe_tool(get_recruitment_emails),
     description=(
         "Gmail에서 최근 채용 관련 이메일을 조회합니다. "
         "발신자, 제목, 수신 시간, 본문을 반환하며 "
@@ -201,7 +203,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    save_email_log,
+    safe_tool(save_email_log),
     description=(
         "채용 이메일의 분석 및 처리 결과를 기록합니다. "
         "관련 작업이 모두 성공한 후에만 "
@@ -213,14 +215,14 @@ mcp.add_tool(
 # Google Calendar 일정 관리
 
 mcp.add_tool(
-    get_schedules,
+    safe_tool(get_schedules),
     description=(
         "기존 지원 내역과 연결된 전형 일정을 조회합니다."
     )
 )
 
 mcp.add_tool(
-    create_calendar_event,
+    safe_tool(create_calendar_event),
     description=(
         "확인된 채용 전형 일정을 Google Calendar에 등록합니다. "
         "등록된 application_id와 명확한 시작 및 종료 시간이 "
@@ -230,7 +232,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    collect_work24_jobs,
+    safe_tool(collect_work24_jobs),
     description=(
         "고용24 공채속보에서 현재 지원 가능한 "
         "채용공고를 수집합니다. "
@@ -240,7 +242,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    get_work24_job_detail,
+    safe_tool(get_work24_job_detail),
     description=(
         "고용24 공채속보 공고 ID를 이용해 "
         "모집 직무, 담당 업무, 지원 자격, "
@@ -250,7 +252,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    get_work24_job_details,
+    safe_tool(get_work24_job_details),
     description=(
         "선별된 고용24 공고 ID 배열을 받아 "
         "최대 20건의 상세 정보를 일괄 조회합니다. "
@@ -262,7 +264,7 @@ mcp.add_tool(
 # JOB-ALIO 공공기관 채용공고 검색
 
 mcp.add_tool(
-    search_jobalio_jobs,
+    safe_tool(search_jobalio_jobs),
     description=(
         "JOB-ALIO 공공기관 채용공고를 검색합니다. "
         "직종, 고용형태, 경력, 학력, 근무지역, "
@@ -271,7 +273,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    get_jobalio_job_detail,
+    safe_tool(get_jobalio_job_detail),
     description=(
         "공공기관 채용공고 ID를 이용해 "
         "지원 자격, 우대사항, 결격 사유, "
@@ -280,7 +282,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    get_jobalio_job_details,
+    safe_tool(get_jobalio_job_details),
     description=(
         "선별된 공공기관 채용공고 ID 배열을 받아 "
         "최대 20건의 상세 정보를 일괄 조회합니다. "
@@ -291,7 +293,7 @@ mcp.add_tool(
 # 채용공고 경량 및 분할 조회
 
 mcp.add_tool(
-    search_work24_job_batch,
+    safe_tool(search_work24_job_batch),
     description=(
         "고용24 채용공고의 핵심 정보를 페이지별로 조회합니다. "
         "1차 공고 평가에 사용합니다. "
@@ -301,7 +303,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    search_jobalio_job_batch,
+    safe_tool(search_jobalio_job_batch),
     description=(
         "JOB-ALIO 공공기관 채용공고의 핵심 정보를 "
         "검색 조건에 따라 페이지별로 조회합니다. "
@@ -310,7 +312,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    get_work24_detail_chunk,
+    safe_tool(get_work24_detail_chunk),
     description=(
         "고용24 상세 공고의 원문을 분할 조회합니다. "
         "최초 offset은 0입니다. "
@@ -321,7 +323,7 @@ mcp.add_tool(
 )
 
 mcp.add_tool(
-    get_jobalio_detail_chunk,
+    safe_tool(get_jobalio_detail_chunk),
     description=(
         "JOB-ALIO 상세 공고의 원문을 분할 조회합니다. "
         "최초 offset은 0입니다. "

@@ -65,7 +65,7 @@ def request_xml(endpoint, params):
     url = BASE_URL + endpoint + "?" + urlencode(query)
 
     try:
-        with urlopen(url, timeout=30) as response:
+        with urlopen(url, timeout=8) as response:
 
             # XML 파서가 UTF-8 인코딩을 직접 처리
             return ET.fromstring(response.read())
@@ -75,7 +75,11 @@ def request_xml(endpoint, params):
             f"고용24 HTTP 요청 실패: {error.code}"
         ) from None
 
-    except URLError:
+    except URLError as error:
+        if isinstance(error.reason, TimeoutError):
+            raise RuntimeError(
+                "고용24 API 요청 시간 초과"
+            ) from None
         raise RuntimeError(
             "고용24 서버 연결 실패"
         ) from None
